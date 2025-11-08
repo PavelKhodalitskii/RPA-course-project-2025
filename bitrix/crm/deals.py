@@ -1,5 +1,6 @@
 from typing import List, Dict, Optional
 from bitrix import Bitrix24API
+from bitrix.models import DealModel
 
 
 class Deal(Bitrix24API):
@@ -9,13 +10,17 @@ class Deal(Bitrix24API):
         params = {}
         if filters:
             params['filter'] = filters
+            
         if select:
             params['select'] = select
+        else:
+            params['select'] = DealModel.model_fields.keys()
+
         if order:
             params['order'] = order
         if start > 0:
             params['start'] = start
-        
+
         return self.callMethod("list", params)
 
     def add(self, fields: Dict) -> Optional[int]:

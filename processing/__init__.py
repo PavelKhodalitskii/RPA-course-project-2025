@@ -1,1 +1,1 @@
-from .base import CDirectory
+from .supplies import SuppliesDirectory

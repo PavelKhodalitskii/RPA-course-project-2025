@@ -2,3 +2,4 @@ requests
 python-dotenv
 bitrix24-rest
 pandas
+pydantic
