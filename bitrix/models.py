@@ -82,7 +82,6 @@ class DealModel(BaseModel):
     CONTACT: Optional[ContactModel] = None 
     
     class Config:
-        validate_by_name = True
         use_enum_values = True
 
     @property

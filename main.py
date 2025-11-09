@@ -1,38 +1,22 @@
-from tqdm import tqdm
+import argparse
+import os
 
-from processing import SuppliesDirectory
-
-from bitrix.models import DealModel
-from bitrix.deals import Deals
-from bitrix.crm import Bitrix24CRM
-
-from reports.default import DefaultReport
-from utils.path import get_cdirectory
-from config import config
+from dotenv import load_dotenv
+import uvicorn
 
 
-def generate_report():
-    crm = Bitrix24CRM(webhook=config.BITRIX_WEBHOOK)
-    deals_api = crm.deals()
-
-    deals_dicts = []
-    deals_ids = [item['ID'] for item in deals_api.list(select=['ID'])]
-
-    print("Retriving deals data...")
-    for deal_id in tqdm(deals_ids):
-        deals_dicts.append(deals_api.get(deal_id=deal_id)) 
+def start():
+    load_dotenv()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--config', help='Path to settings file')
+    args = parser.parse_args()
     
-    deals = Deals.from_bitrix(deals_list=[DealModel.model_validate(deal_dict) for deal_dict in deals_dicts])
-    
-    source_directory = get_cdirectory()
-    file_path = source_directory / "car_supplies.xlsx"
-    supplies_dir = SuppliesDirectory.from_xlsx_dump(file_path=file_path)
-    
-    report = DefaultReport(deals=deals, supplies=supplies_dir)
-    print(report.data)
+    if args.config:
+        os.environ["APP_CONFIG_MODULE"] = args.settings
 
-def main():
-    generate_report()
+    uvicorn.run("api.main.service:app", host=os.getenv("API_HOST", "localhost"), 
+                                    port=int(os.getenv("API_PORT", "5000")), 
+                                    reload=True)
 
 if __name__ == "__main__":
-    main()
+    start()

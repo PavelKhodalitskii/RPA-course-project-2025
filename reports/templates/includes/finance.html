@@ -1,0 +1,52 @@
+<div>
+    <h1>Финансовый отчет</h1>
+
+    <div id="summary-grid">
+        <div class="dashboard-item">
+            <h3>💰 Общая прибыль</h3>
+            <div class="value">{{ report_data.summary.total_profit }} руб.</div>
+        </div>
+        <div class="dashboard-item">
+            <h3>📈 Общая выручка</h3>
+            <div class="value">{{ report_data.summary.total_revenue }} руб.</div>
+        </div>
+        <div class="dashboard-item">
+            <h3>📉 Себестоимость</h3>
+            <div class="value">{{ report_data.summary.total_cost }} руб.</div>
+        </div>
+        <div class="dashboard-item">
+            <h3>🎯 Средняя маржинальность</h3>
+            <div class="value">{{ report_data.summary.avg_margin }}%</div>
+        </div>
+        <div class="dashboard-item">
+            <h3>🔢 Количество сделок</h3>
+            <div class="value">{{ report_data.summary.deal_count }}</div>
+        </div>
+    </div>
+
+    <div id="top-section">
+        <div class="dashboard-item">
+            <h3>🏆 Топ-3 бренда по прибыли</h3>
+
+            {% for brand in report_data.summary.top_brands %}
+            <div class="top-item">
+                <span class="name">{{ brand.name }}</span>
+                <span class="value">{{ brand.value }} руб.</span>
+            </div>
+            {% endfor %}
+            
+        </div>
+    </div>
+
+    <div id="charts-grid">
+        <div class="chart-container">
+            {{ report_data.figures.profit_by_brand | safe }}
+        </div>
+        <div class="chart-container">
+            {{ report_data.figures.profit_trend | safe }}
+        </div>
+        <div class="chart-container">
+            {{ report_data.figures.margin_by_country | safe }}
+        </div>
+    </div>
+</div>    

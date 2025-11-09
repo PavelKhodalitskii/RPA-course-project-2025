@@ -3,3 +3,7 @@ python-dotenv
 bitrix24-rest
 pandas
 pydantic
+fastapi
+uvicorn
+plotly
+jinja2

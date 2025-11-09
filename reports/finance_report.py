@@ -1,4 +1,5 @@
 from datetime import datetime
+from pathlib import Path
 
 import plotly.express as px
 import plotly.graph_objects as go
@@ -7,14 +8,17 @@ from jinja2 import Environment, FileSystemLoader
 import pandas as pd
 
 from reports.base import BaseReport
+from reports.data import ReportData
+from config import config
 
 
 class FinanceReport(BaseReport):
-    def __init__(self, data, template_dir, template_name):
+    TEMPLATE_NAME = "finance_report.html"
+    INCLUDE_TEMPLATE_NAME = Path("includes") / "finance.html"
+
+    def __init__(self, data: ReportData):
         super().__init__(data)
         self._processed_data = None
-        self._template_dir = template_dir
-        self._template_name = template_name
         self._figures = {}
         
     def _preprocess_data(self):
@@ -22,8 +26,8 @@ class FinanceReport(BaseReport):
         
         df = df[df['STAGE_ID'] == 'WON']
     
-        df['CLOSEDATE'] = pd.to_datetime(df['CLOSEDATE'])
-        df['Дата поступления'] = pd.to_datetime(df['Дата поступления'])
+        df['CLOSEDATE'] = pd.to_datetime(df['CLOSEDATE'], format="ISO8601")
+        df['Дата поступления'] = pd.to_datetime(df['Дата поступления'], format="%d.%m.%Y")
         
         df['Прибыль'] = df['OPPORTUNITY'] - df['Закупочная цена']
         df['Маржинальность'] = (df['Прибыль'] / df['OPPORTUNITY']) * 100
@@ -44,22 +48,37 @@ class FinanceReport(BaseReport):
         
         summary = self._generate_summary(df)
         
-        self._report = {
+        report_data = {
             'figures': self._figures,
             'summary': summary,
             'data': df
         }
+
+        return report_data
     
-    def to_html(self):
-        if not self._report:
-            raise RuntimeError("The report was not generated. Call generate() method and then run to_html()")
+    def include(self) -> dict:
+        report_data = self.report_data.copy()
+
+        for fig_name, figure in self.report_data['figures'].items():
+            report_data['figures'][fig_name] = figure.to_html(full_html=False, include_plotlyjs=False, div_id=fig_name)
+
+        return {
+            "template_name": str(self.INCLUDE_TEMPLATE_NAME),
+            "report_data": report_data
+        }
+
+    def to_html(self) -> str:
+        report_data = self.report_data.copy()
+        for fig_name, figure in self.report_data['figures'].items():
+            report_data['figures'][fig_name] = figure.to_html(full_html=False, include_plotlyjs=False, div_id=fig_name)
 
         template_env = Environment(
-            loader=FileSystemLoader(self._template_dir),
+            loader=FileSystemLoader(config.REPORTS_TEMPLATE_DIR),
             autoescape=True
         )
-        template = template_env.get_template(self._template_name)
-        return template.render(self._report)
+        template = template_env.get_template(self.TEMPLATE_NAME)
+
+        return template.render(title=f"Финансовый отчет {datetime.now()}", report_data=report_data)
 
     def _create_profit_by_brand_chart(self, df):
         profit_by_brand = df.groupby('Бренд')['Прибыль'].sum().sort_values(ascending=False)
@@ -123,7 +142,7 @@ class FinanceReport(BaseReport):
             height=500
         )
         
-        fig.update_yaxis(tickformat=",.0f")
+        fig.update_yaxes(tickformat=",.0f")
         
         self._figures['profit_trend'] = fig
     
@@ -158,7 +177,7 @@ class FinanceReport(BaseReport):
             height=500
         )
         
-        fig.update_yaxis(tickformat=".1f")
+        fig.update_yaxes(tickformat=".1f")
         
         self._figures['margin_by_country'] = fig
     
@@ -197,11 +216,3 @@ class FinanceReport(BaseReport):
                 formatted_value = f"{value:.1f}{suffix}"
             items.append(f"<div>{item}: <strong>{formatted_value}</strong></div>")
         return "".join(items)
-    
-    def _get_plotly_js(self, figures):
-        js_code = []
-        
-        for fig_name, fig in figures.items():
-            js_code.append(f"Plotly.newPlot('{fig_name}', {fig.to_json()});")
-        
-        return "\n".join(js_code)
