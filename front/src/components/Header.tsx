@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 type HeaderProps = {
     onMenuToggle: (isMenuOpen: boolean) => void
     isMenuOpen: boolean
@@ -50,10 +52,10 @@ function Header({ onMenuToggle, isMenuOpen }: HeaderProps) {
                 <nav className="flex flex-col h-full mt-10">
                     <a href="/" className="py-8 pl-5 hover:bg-red-500">
                         Отчёты
-                    </a>
-                    <a href="/mailing/" className="py-8 pl-5 hover:bg-red-500">
+                    </a>                
+                    {/* <a href="/mailing/" className="py-8 pl-5 hover:bg-red-500">
                         Рассылки
-                    </a>
+                    </a> */}
                 </nav>
             </div>
         </>

@@ -6,8 +6,8 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const iulsApiHost = env.VITE_IULS_API_HOST || "0.0.0.0"
-  const iulsApiPort = env.VITE_IULS_API_PORT || "5000"
+  const apiHost = env.VITE_API_HOST || "0.0.0.0"
+  const apiPort = env.VITE_API_PORT || "5000"
   return {
     plugins: [
       tailwindcss(),
@@ -20,10 +20,10 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
-        "/reports": {
-          target: `http://${iulsApiHost}:${iulsApiPort}/reports`,
+        "/api": {
+          target: `http://${apiHost}:${apiPort}/api`,
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/iuls/, ''),
+          rewrite: (path) => path.replace(/^\/api/, ''),
         },
       },
     },

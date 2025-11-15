@@ -14,7 +14,7 @@ C_DIR = "data"
 # Bitrix connection setup
 BITRIX_WEBHOOK = os.getenv("BITRIX_WEBHOOK")
 
-API_PREFIX = "/"
+API_PREFIX = "/api"
 API_HOST = os.getenv("API_HOST")
 API_PORT = os.getenv("API_PORT")
 

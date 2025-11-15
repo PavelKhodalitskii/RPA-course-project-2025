@@ -13,7 +13,7 @@ reports_router = APIRouter(prefix="/reports")
 template_dir = Path("reports") / "templates"
 
 
-@reports_router.get("/finance_report")
+@reports_router.post("/finance_report")
 async def generate_finance_report():
     report_data = ReportData()
     await report_data.load_data()
@@ -27,7 +27,7 @@ async def generate_finance_report():
     return FileResponse(temp_file, filename="finance_report.html", media_type="text/html")
 
 
-@reports_router.get("/complex_report")
+@reports_router.post("/complex_report")
 async def genreate_complex_report():
     report_data = ReportData()
     await report_data.load_data()
