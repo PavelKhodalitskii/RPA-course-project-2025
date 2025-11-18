@@ -1,11 +1,14 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
+import copy
+
 
 import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from jinja2 import Environment, FileSystemLoader
 import pandas as pd
+from weasyprint import HTML
 
 from reports.base import BaseReport
 from reports.data import ReportData
@@ -16,10 +19,16 @@ class FinanceReport(BaseReport):
     TEMPLATE_NAME = "finance_report.html"
     INCLUDE_TEMPLATE_NAME = Path("includes") / "finance.html"
 
-    def __init__(self, data: ReportData):
+    def __init__(self, data: ReportData, period: tuple = None):
         super().__init__(data)
+
         self._processed_data = None
         self._figures = {}
+
+        if not period:
+            self._period = (datetime.now() - timedelta(days=30), datetime.now())
+        else:
+            self._period = period
         
     def _preprocess_data(self):
         df = self.data.copy()
@@ -48,19 +57,21 @@ class FinanceReport(BaseReport):
         
         summary = self._generate_summary(df)
         
-        report_data = {
+        self._report_data = {  # Сохраняем данные в атрибут класса
             'figures': self._figures,
             'summary': summary,
             'data': df
         }
 
-        return report_data
+        return self._report_data
     
     def include(self) -> dict:
-        report_data = self.report_data.copy()
+        report_data = copy.deepcopy(self.report_data)
 
         for fig_name, figure in self.report_data['figures'].items():
-            report_data['figures'][fig_name] = figure.to_html(full_html=False, include_plotlyjs=False, div_id=fig_name)
+            report_data['figures'][fig_name] = figure.to_html(full_html=False, 
+                                                              include_plotlyjs=False, 
+                                                              div_id=fig_name)
 
         return {
             "template_name": str(self.INCLUDE_TEMPLATE_NAME),
@@ -68,9 +79,12 @@ class FinanceReport(BaseReport):
         }
 
     def to_html(self) -> str:
-        report_data = self.report_data.copy()
+        report_data = copy.deepcopy(self.report_data)
+
         for fig_name, figure in self.report_data['figures'].items():
-            report_data['figures'][fig_name] = figure.to_html(full_html=False, include_plotlyjs=False, div_id=fig_name)
+            report_data['figures'][fig_name] = figure.to_html(full_html=False, 
+                                                              include_plotlyjs=False, 
+                                                              div_id=fig_name)
 
         template_env = Environment(
             loader=FileSystemLoader(config.REPORTS_TEMPLATE_DIR),
@@ -78,8 +92,19 @@ class FinanceReport(BaseReport):
         )
         template = template_env.get_template(self.TEMPLATE_NAME)
 
-        return template.render(title=f"Финансовый отчет {datetime.now()}", report_data=report_data)
+        return template.render(title=self.title, report_data=report_data)
 
+    def to_pdf(self) -> bytes:
+        html_string = self.to_html()
+        
+        try:
+            # Конвертируем HTML в PDF используя WeasyPrint
+            html = HTML(string=html_string)
+            pdf_bytes = html.write_pdf()
+            return pdf_bytes
+        except Exception as e:
+            raise Exception(f"Не удалось создать PDF: {e}")
+    
     def _create_profit_by_brand_chart(self, df):
         profit_by_brand = df.groupby('Бренд')['Прибыль'].sum().sort_values(ascending=False)
         
@@ -216,3 +241,15 @@ class FinanceReport(BaseReport):
                 formatted_value = f"{value:.1f}{suffix}"
             items.append(f"<div>{item}: <strong>{formatted_value}</strong></div>")
         return "".join(items)
+
+    @property
+    def period(self):
+        return self._period
+    
+    @property
+    def title(self):
+        if self._period:
+            start = self._period[0].strftime('%d.%m.%Y')
+            end = self._period[1].strftime('%d.%m.%Y')
+            return f"Финансовый отчет за период с {start} по {end}"
+        return "Финансовый отчет"

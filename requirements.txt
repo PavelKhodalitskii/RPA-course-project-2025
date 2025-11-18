@@ -3,7 +3,10 @@ python-dotenv
 bitrix24-rest
 pandas
 pydantic
+'pydantic[email]'
 fastapi
 uvicorn
 plotly
 jinja2
+redis
+openpyxl
