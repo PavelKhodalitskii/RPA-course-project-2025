@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 import ReportsPage from '@/pages/reports';
+import RulesPage from '@/pages/report_rules';
 
 
 function Router() {
@@ -8,7 +9,7 @@ function Router() {
         <BrowserRouter>
             <Routes>
                 <Route path="/" element={<ReportsPage />} />
-                {/* <Route path="/mailing/" element={<IULSPage />} /> */}
+                <Route path="/rules/" element={<RulesPage />} />
             </Routes>
         </BrowserRouter>
     );

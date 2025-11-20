@@ -53,9 +53,9 @@ function Header({ onMenuToggle, isMenuOpen }: HeaderProps) {
                     <a href="/" className="py-8 pl-5 hover:bg-red-500">
                         Отчёты
                     </a>                
-                    {/* <a href="/mailing/" className="py-8 pl-5 hover:bg-red-500">
-                        Рассылки
-                    </a> */}
+                    <a href="/rules/" className="py-8 pl-5 hover:bg-red-500">
+                        Правила рассылки
+                    </a>
                 </nav>
             </div>
         </>
