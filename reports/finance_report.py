@@ -2,10 +2,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 import copy
 
-
-import plotly.express as px
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 from jinja2 import Environment, FileSystemLoader
 import pandas as pd
 from weasyprint import HTML
@@ -57,7 +54,7 @@ class FinanceReport(BaseReport):
         
         summary = self._generate_summary(df)
         
-        self._report_data = {  # Сохраняем данные в атрибут класса
+        self._report_data = {
             'figures': self._figures,
             'summary': summary,
             'data': df
@@ -65,13 +62,20 @@ class FinanceReport(BaseReport):
 
         return self._report_data
     
+    def _figure_to_inline_svg(self, fig: go.Figure) -> str:
+        """Convert Plotly figure to inline SVG string (without XML declaration)."""
+        svg_bytes = fig.to_image(format="svg")
+        svg_str = svg_bytes.decode("utf-8")
+        # Remove XML declaration if present
+        if svg_str.startswith("<?xml"):
+            svg_str = svg_str.split("?>", 1)[-1].lstrip()
+        return svg_str
+
     def include(self) -> dict:
         report_data = copy.deepcopy(self.report_data)
 
         for fig_name, figure in self.report_data['figures'].items():
-            report_data['figures'][fig_name] = figure.to_html(full_html=False, 
-                                                              include_plotlyjs=False, 
-                                                              div_id=fig_name)
+            report_data['figures'][fig_name] = self._figure_to_inline_svg(figure)
 
         return {
             "template_name": str(self.INCLUDE_TEMPLATE_NAME),
@@ -82,9 +86,7 @@ class FinanceReport(BaseReport):
         report_data = copy.deepcopy(self.report_data)
 
         for fig_name, figure in self.report_data['figures'].items():
-            report_data['figures'][fig_name] = figure.to_html(full_html=False, 
-                                                              include_plotlyjs=False, 
-                                                              div_id=fig_name)
+            report_data['figures'][fig_name] = self._figure_to_inline_svg(figure)
 
         template_env = Environment(
             loader=FileSystemLoader(config.REPORTS_TEMPLATE_DIR),
@@ -98,7 +100,6 @@ class FinanceReport(BaseReport):
         html_string = self.to_html()
         
         try:
-            # Конвертируем HTML в PDF используя WeasyPrint
             html = HTML(string=html_string)
             pdf_bytes = html.write_pdf()
             return pdf_bytes
@@ -106,14 +107,15 @@ class FinanceReport(BaseReport):
             raise Exception(f"Не удалось создать PDF: {e}")
     
     def _create_profit_by_brand_chart(self, df):
-        profit_by_brand = df.groupby('Бренд')['Прибыль'].sum().sort_values(ascending=False)
+        profit_by_brand = df.groupby('Бренд')['Прибыль'].sum().sort_values(ascending=False).reset_index()
         
-        fig = px.pie(
-            values=profit_by_brand.values,
-            names=profit_by_brand.index,
-            title='Распределение прибыли по брендам',
-            color_discrete_sequence=px.colors.qualitative.Set3
-        )
+        # Используем go.Figure вместо px.pie для большей контроля (необязательно, но совместимо)
+        fig = go.Figure(data=[go.Pie(
+            labels=profit_by_brand['Бренд'],
+            values=profit_by_brand['Прибыль'],
+            name='Прибыль по брендам',
+            marker_colors=px_colors_qualitative_set3(len(profit_by_brand))
+        )])
         
         fig.update_traces(
             textposition='inside',
@@ -122,6 +124,7 @@ class FinanceReport(BaseReport):
         )
         
         fig.update_layout(
+            title='Распределение прибыли по брендам',
             showlegend=False,
             height=500
         )
@@ -176,26 +179,21 @@ class FinanceReport(BaseReport):
             'Маржинальность': 'mean',
             'Прибыль': 'sum',
             'OPPORTUNITY': 'sum'
-        }).round(2).sort_values('Маржинальность', ascending=False)
+        }).round(2).sort_values('Маржинальность', ascending=False).reset_index()
         
-        fig = px.bar(
-            margin_by_country,
-            x=margin_by_country.index,
-            y='Маржинальность',
-            title='Средняя маржинальность по странам импорта',
-            color='Маржинальность',
-            color_continuous_scale='Viridis',
-            text='Маржинальность'
-        )
-        
-        fig.update_traces(
-            texttemplate='%{text:.1f}%',
+        fig = go.Figure(data=go.Bar(
+            x=margin_by_country['Страна вывоза'],
+            y=margin_by_country['Маржинальность'],
+            text=margin_by_country['Маржинальность'].apply(lambda x: f"{x:.1f}%"),
             textposition='outside',
-            hovertemplate='<b>%{x}</b><br>Маржинальность: %{y:.1f}%<br>Прибыль: %{customdata:,.0f} руб.',
-            customdata=margin_by_country['Прибыль'].values
-        )
+            marker_color=margin_by_country['Маржинальность'],
+            marker_colorscale='Viridis',
+            customdata=margin_by_country['Прибыль'].values,
+            hovertemplate='<b>%{x}</b><br>Маржинальность: %{y:.1f}%<br>Прибыль: %{customdata:,.0f} руб.<extra></extra>'
+        ))
         
         fig.update_layout(
+            title='Средняя маржинальность по странам импорта',
             xaxis_title='Страна импорта',
             yaxis_title='Маржинальность (%)',
             showlegend=False,
@@ -213,7 +211,6 @@ class FinanceReport(BaseReport):
         avg_margin = df['Маржинальность'].mean()
         
         top_brands = df.groupby('Бренд')['Прибыль'].sum().nlargest(3)
-        
         top_countries = df.groupby('Страна вывоза')['Маржинальность'].mean().nlargest(3)
         
         summary = {
@@ -231,16 +228,6 @@ class FinanceReport(BaseReport):
         }
         
         return summary
-    
-    def _format_top_list(self, data, suffix):
-        items = []
-        for item, value in data.items():
-            if suffix == 'руб.':
-                formatted_value = f"{value:,.0f} {suffix}"
-            else:
-                formatted_value = f"{value:.1f}{suffix}"
-            items.append(f"<div>{item}: <strong>{formatted_value}</strong></div>")
-        return "".join(items)
 
     @property
     def period(self):
@@ -253,3 +240,13 @@ class FinanceReport(BaseReport):
             end = self._period[1].strftime('%d.%m.%Y')
             return f"Финансовый отчет за период с {start} по {end}"
         return "Финансовый отчет"
+
+
+# Вспомогательная функция для имитации px.colors.qualitative.Set3
+def px_colors_qualitative_set3(n):
+    # Первые 12 цветов из Set3 (можно расширить при необходимости)
+    set3 = [
+        '#8DD3C7', '#FFFFB3', '#BEBADA', '#FB8072', '#80B1D3', '#FDB462',
+        '#B3DE69', '#FCCDE5', '#D9D9D9', '#BC80BD', '#CCEBC5', '#FFED6F'
+    ]
+    return [set3[i % len(set3)] for i in range(n)]

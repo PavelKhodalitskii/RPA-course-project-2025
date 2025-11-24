@@ -34,7 +34,6 @@ async def generate_finance_report(creation_settings: ReportCreationSettings):
 
     return FileResponse(temp_file, filename="finance_report.html", media_type="text/html")
 
-
 @reports_router.post("/complex_report")
 async def genreate_complex_report():
     report_data = ReportData()

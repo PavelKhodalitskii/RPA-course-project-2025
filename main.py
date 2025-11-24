@@ -4,6 +4,8 @@ import os
 from dotenv import load_dotenv
 import uvicorn
 
+from reports.rules_executor import RulesExecutor
+
 
 def start():
     load_dotenv()
@@ -13,6 +15,9 @@ def start():
     
     if args.config:
         os.environ["APP_CONFIG_MODULE"] = args.settings
+
+    rules_executor = RulesExecutor()
+    rules_executor.start()
 
     uvicorn.run("api.main.service:app", host=os.getenv("API_HOST", "localhost"), 
                                     port=int(os.getenv("API_PORT", "5000")), 

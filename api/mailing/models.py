@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, EmailStr, validator
 
-from api.reports.models import ReportTimeType, ReportType
+from reports.models import ReportTimeType, ReportType
 
 
 class MailDate(BaseModel):
