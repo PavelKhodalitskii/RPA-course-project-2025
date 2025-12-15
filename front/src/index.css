@@ -1,0 +1,38 @@
+@import url("https://fonts.googleapis.com/css2?family=Geologica:wght@100..900&display=swap");
+@import "tailwindcss";
+
+@theme {
+    --font-geologica: "Geologica", sans-serif; 
+}
+
+@layer base {
+    h1 {
+        @apply text-3xl;
+        @apply font-geologica;
+    }
+
+    h2 {
+        @apply text-2xl;
+        @apply font-geologica;
+    }
+
+    h3 {
+        @apply text-xl;
+        @apply font-geologica;
+    }
+
+    h1, h2, h3, h4 {
+        @apply font-bold;
+        @apply font-geologica;
+    }
+
+    p, span, a, input, label {
+        @apply font-normal;
+        @apply font-geologica;
+    }
+
+    .shadcn-button {
+        @apply font-medium;
+        @apply font-geologica;
+    }
+}

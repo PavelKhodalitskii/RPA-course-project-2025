@@ -1,0 +1,9 @@
+services:
+  redis:
+    image: redis:latest
+    container_name: RPA_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./redisdata:/data
+    restart: unless-stopped

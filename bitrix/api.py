@@ -9,14 +9,14 @@ class Bitrix24API:
         self._webhook = webhook
         self._bx24 = Bitrix24(webhook)
 
-    def callMethod(self, method: str, params: Dict = None) -> Any:
+    async def callMethod(self, method: str, params: Dict = None) -> Any:
         """Базовый метод для вызова API"""
         full_method = f"{self.base_method_path}.{method}" if self.base_method_path else method
         try:
             if params:
-                return self._bx24.callMethod(full_method, params)
+                return await self._bx24.callMethod(full_method, params)
             else:
-                return self._bx24.callMethod(full_method)
+                return await self._bx24.callMethod(full_method)
         except Exception as e:
             print(f"Ошибка при вызове {full_method}: {e}")
             return None

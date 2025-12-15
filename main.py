@@ -1,18 +1,27 @@
-from processing import CDirectory
-from utils.path import get_cdirectory
+import argparse
+import os
 
-from bitrix.crm import Bitrix24CRM
-from config import config
+from dotenv import load_dotenv
+import uvicorn
 
-def main():
-    # source = get_cdirectory()
-    # file_path = source / "test-1.xlsx"
-    # cdir = CDirectory.from_xlsx_dump(file_path=file_path)
-    # print(cdir.data.head())
+from reports.rules_executor import RulesExecutor
 
-    crm = Bitrix24CRM(webhook=config.BITRIX_WEBHOOK)
-    contacts = crm.contacts()
-    print(contacts.list())
+
+def start():
+    load_dotenv()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--config', help='Path to settings file')
+    args = parser.parse_args()
+    
+    if args.config:
+        os.environ["APP_CONFIG_MODULE"] = args.settings
+
+    rules_executor = RulesExecutor()
+    rules_executor.start()
+
+    uvicorn.run("api.main.service:app", host=os.getenv("API_HOST", "localhost"), 
+                                    port=int(os.getenv("API_PORT", "5000")), 
+                                    reload=True)
 
 if __name__ == "__main__":
-    main()
+    start()

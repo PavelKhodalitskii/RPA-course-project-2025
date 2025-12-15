@@ -1,0 +1,20 @@
+{% extends 'base_report.html' %}
+
+{% block extra_css %}
+    #summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+        margin-bottom: 25px;
+    }
+
+    #charts-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 35px;
+    }
+{% endblock %}
+
+{% block content %}
+    {% include 'includes/finance.html' %}
+{% endblock %}
